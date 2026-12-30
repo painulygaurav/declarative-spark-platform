@@ -1,6 +1,6 @@
-# Real-Time CDC-to-Iceberg Lakehouse & Live RAG Platform
+# Metadata-Driven Spark Ingestion & Optimization Platform
 
-> **Current Sequence:** **Step 3 of 4** — Flagship end-to-end bridge connecting streaming Data Platform infrastructure to live incremental RAG and automated evaluation.
+> **Current Sequence:** **Step 2 of 4** — Active build right after closing the Step 1 AI Evaluation gap.
 
 ## 🎯 Main Goal & Master Roadmap
 
@@ -10,8 +10,8 @@
 | Order | Track / Repo | Est. Time (2 hrs/day) | Role in Portfolio |
 | :--- | :--- | :--- | :--- |
 | **1st** | **AI Evaluation & Tracing** *(MLflow + Ragas + DeepEval)* | ~20–24 hrs (~10–12 days) | Closes the remaining AI stack gap on existing RAG/LangGraph work |
-| **2nd** | **`declarative-spark-platform`** | ~36–42 hrs (~18–21 days) | Core Spark compute, DQ gates, tuning & distributed `rag_prep` |
-| **3rd** | **`cdc-flink-iceberg-platform`** *(⬅️ **This Repo**)* | ~48–60 hrs (~24–30 days) | Flagship live CDC → Iceberg → incremental RAG + MLflow eval bridge |
+| **2nd** | **`declarative-spark-platform`** *(⬅️ **This Repo**)* | ~36–42 hrs (~18–21 days) | Core Spark compute, DQ gates, tuning & distributed `rag_prep` |
+| **3rd** | **`cdc-flink-iceberg-platform`** | ~48–60 hrs (~24–30 days) | Flagship live CDC → Iceberg → incremental RAG + MLflow eval bridge |
 | **4th** | **`java-lsm-kv-engine`** *(Optional / Queued)* | ~35 hrs (~18 days) | Storage/persistence internals for DB-focused loops (ServiceNow-style) |
 
 **When to Start Interviewing:**
@@ -26,7 +26,7 @@
 * **Bilingual Stack:** Stay sharp in **Python + SQL** (LangChain, LangGraph, MLflow, evals, PySpark) alongside **Java/Scala** (Spark internals, Flink).
 
 <details>
-<summary><strong>Step 1 Prerequisite Checklist: AI Evaluation & Tracing (Completed Before This Repo)</strong></summary>
+<summary><strong>Step 1 Prerequisite Checklist: AI Evaluation & Tracing (Before Milestone 1)</strong></summary>
 
 - [ ] **Retrieval metrics:** `Precision@K`, `Recall@K`, `MRR`, and `NDCG` on chunking/embedding outputs
 - [ ] **Ragas:** Faithfulness, Answer Relevancy, Context Precision, and Context Recall
@@ -39,76 +39,94 @@
 ---
 
 ## Why This Project?
-Mirrors the core streaming ingestion architecture of modern big-tech data platforms—and extends it into a **production incremental RAG engine**. Proves mastery over real-time freshness, exactly-once semantics, schema drift, dead-letter isolation, idempotent vector updates, permissioned retrieval, tracing, and automated evaluation.
+Demonstrates platform-as-a-product engineering, deep Spark/JVM performance tuning, and how distributed batch compute feeds trustworthy, cost-efficient AI workloads: solving data skew, shuffle explosion, GC pauses, the small-files problem, and incremental RAG preprocessing.
 
 ## Required Skills
-* **Docker & Docker Compose:** Wiring multi-container networks, mounting volumes, and debugging container logs.
-* **Java or Scala + Python:** JVM for Flink streaming jobs (Maven/Gradle/SBT); Python for vector sync, LangGraph, MCP, and MLflow/Ragas evaluation.
-* **SQL & Relational DBs:** PostgreSQL operations (`CREATE TABLE`, `INSERT`, `UPDATE`, `DELETE`), primary keys, and `pgvector`.
-* **Kafka Fundamentals:** Brokers, topics, partitions, offsets, consumer groups, KRaft listener configs, and Avro/Schema Registry concepts.
-* **Streaming Concepts:** Event time vs. processing time, watermarks, checkpointing, and tombstone handling.
-* **AI Agent & Eval Stack:** Incremental chunking/embedding, LangGraph, MCP server basics, MLflow tracing, and Ragas/DeepEval.
-* **REST / CLI Basics:** Using `curl` to register connectors and inspect service endpoints.
+* **Scala or Java:** Writing clean, modular code and parsing YAML/JSON configs (Jackson or SnakeYAML).
+* **Apache Spark DataFrame API:** Reading/writing Parquet/JSON, transformations (`select`, `filter`, `join`, `groupBy`), and lazy evaluation.
+* **Spark Execution Internals:** Understanding Driver vs. Executors, Jobs, Stages, Tasks, shuffles, and reading the Spark UI.
+* **SQL & Data Modeling:** Joins, aggregations, null handling, and columnar file formats (Parquet).
+* **RAG Prep Fundamentals:** Content hashing (delta detection), metadata/ACL tagging, and noisy-extract filtering.
+* **Build Tools & CLI:** Running local Spark jobs via SBT or Maven.
 
 ## Architecture Overview
-```text
-PostgreSQL (Logical Replication)
-   -> Debezium Connect
-   -> Apache Kafka (Avro + Schema Registry | DLQ for malformed/schema-breaking events)
-   -> Apache Flink
-      ├──> Apache Iceberg (MinIO/S3)          [System-of-record Lakehouse + snapshots/compaction]
-      └──> Incremental Vector Sync (pgvector) [Re-chunk/re-embed changed rows + delete tombstones + ACL tags]
-              -> LangGraph Agent (via MCP tool layer)
-              -> MLflow Tracing + Ragas / DeepEval Verification
-```
-
-* **Observability:** Consumer lag, Flink checkpoint durations, and JVM metrics scraped by Prometheus and visualized in Grafana; token usage, span latency, and retry/rate-limit behavior tracked via MLflow.
+* **Standard Ingestion Mode:** `pipeline.yaml -> Config Parser & Validator -> Spark Engine (DQ Checks + Skew/File Optimization) -> Target Parquet/Lakehouse + Audit/Lineage Log`
+* **RAG Prep Mode:** `Raw Docs -> Extract Cleaning -> Content Hashing (Delta Check) + ACL Tagging -> Clean Metadata-Rich Parquet (Ready for Embedding)`
 
 ## Tech Stack
-* **Source DB & Vector Store:** PostgreSQL 15+ (`wal_level=logical`) + `pgvector` (or standalone vector DB container)
-* **CDC & Streaming:** Debezium, Apache Kafka (KRaft mode), Confluent Schema Registry
-* **Stream Processing:** Apache Flink *(pin **Flink 2.3** or **1.20** for compatibility with **Iceberg 1.12.0**—avoid Flink 2.4 until Iceberg ships a matching runtime)*
-* **Lakehouse & Storage:** Apache Iceberg 1.12.0, MinIO (S3-compatible object store)
-* **AI & Evaluation Layer:** Python, LangGraph, MCP server, MLflow, Ragas, DeepEval
-* **Infrastructure & Ops:** Docker Compose, Prometheus, Grafana
-
-> **Setup Guardrails:** Set `KAFKA_ADVERTISED_LISTENERS` carefully for local KRaft Docker networking, and use a pre-packaged Debezium Connect image (or mount plugin JARs explicitly) since stock Kafka Connect images omit third-party connectors.
+* **Language:** Scala 2.13 / Java
+* **Compute Engine:** Apache Spark 3.5.x LTS (e.g., `3.5.10`) or Spark 4.3.x *(pin **Scala 2.13** up front—Spark 4.x drops Scala 2.12)*
+* **Config Parsing:** Jackson / SnakeYAML
+* **Build Tool:** SBT / Maven
 
 ## Implementation Roadmap
-- [ ] **Milestone 1: Local Infrastructure & CDC**
-  - [ ] `docker-compose.yml` with Postgres, Kafka (KRaft), Debezium, and MinIO
-  - [ ] Register Debezium Postgres connector and verify raw change events in Kafka
-- [ ] **Milestone 2: Flink Streaming to Iceberg**
-  - [ ] Flink job consuming Kafka CDC events
-  - [ ] Handle `INSERT`, `UPDATE`, and `DELETE` upserts into an Iceberg table on MinIO
-  - [ ] Configure Flink checkpointing for fault tolerance
-- [ ] **Milestone 3: Schema Contracts & DLQ**
-  - [ ] Migrate payloads to Avro with Schema Registry
-  - [ ] Implement a Dead Letter Queue (DLQ) for deserialization/schema failures
-  - [ ] Test backward-compatible schema evolution (adding/dropping columns)
-- [ ] **Milestone 4: Observability & Maintenance**
-  - [ ] Expose Flink/Kafka metrics to Prometheus + Grafana dashboard
-  - [ ] Trigger Iceberg snapshot expiration and file compaction
-- [ ] **Milestone 5: Incremental Vector Sync, MCP & Live Eval** *(~8–10 extra hrs)*
-  - [ ] Sync document `INSERT`/`UPDATE`/`DELETE` events to `pgvector`—re-chunking/re-embedding only changed rows and deleting tombstones so no stale answers leak
-  - [ ] Store ACL/department metadata tags per chunk and enforce permission-filtered retrieval
-  - [ ] Wrap the retrieval / Iceberg SQL query endpoint as an MCP tool for a LangGraph agent
-  - [ ] Instrument retrieval spans with MLflow (`@mlflow.trace`), log token usage/latency/retries, and verify answer quality with Ragas/DeepEval
+- [ ] **Milestone 1: Declarative Pipeline Runner**
+  - [ ] Define `pipeline.yaml` schema (source, target, schema contract, DQ rules)
+  - [ ] Build generic Spark runner that executes pipelines without custom code per dataset
+  - [ ] Fail-fast schema validation and null/uniqueness quality gates
+- [ ] **Milestone 2: Synthetic Pain-Point Generator**
+  - [ ] Generate a 5–10GB heavily skewed dataset (80% of records on a single join key)
+  - [ ] Generate a "small files" dataset (10,000+ tiny Parquet/JSON files)
+- [ ] **Milestone 3: Performance Tuning & Optimization**
+  - [ ] Implement automated key salting / Adaptive Query Execution (AQE) skew join tuning
+  - [ ] Implement dynamic output coalescing to target optimal file sizes (128MB–256MB)
+  - [ ] Write execution metrics (row counts, rejected rows, duration) to an audit table
+- [ ] **Milestone 4: Spark UI Benchmarking**
+  - [ ] Capture Spark UI DAGs, stage timelines, shuffle read/write, and GC time before and after optimizations
+- [ ] **Milestone 5: Distributed RAG Prep Extension (`mode: rag_prep`)** *(~4–6 extra hrs)*
+  - [ ] Compute content hashes per document/chunk for incremental delta detection (skip unchanged records)
+  - [ ] Filter corrupted, duplicate, or empty text extracts before embedding
+  - [ ] Propagate ACL/department metadata tags into output Parquet tables ready for vector indexing
+
+## Example Pipeline Configs (`pipeline.yaml`)
+
+**Standard Ingestion:**
+```yaml
+pipeline_name: orders_daily_ingestion
+source:
+  format: parquet
+  path: data/raw/orders/
+target:
+  format: parquet
+  path: data/curated/orders/
+  target_file_size_mb: 128
+quality_checks:
+  not_null: [order_id, customer_id]
+  unique: [order_id]
+optimizations:
+  handle_skew: true
+  skew_join_key: customer_id
+```
+
+**RAG Prep Mode:**
+```yaml
+pipeline_name: knowledge_docs_rag_prep
+mode: rag_prep
+source:
+  format: json
+  path: data/raw/docs/
+target:
+  format: parquet
+  path: data/curated/rag_chunks_ready/
+rag_prep:
+  hash_column: content_hash
+  incremental_delta: true
+  drop_empty_or_corrupt: true
+  propagate_metadata: [doc_id, department_acl, updated_at]
+```
 
 ## Getting Started
 ```bash
-git clone https://github.com/<your-username>/cdc-flink-iceberg-platform.git
-cd cdc-flink-iceberg-platform
+git clone https://github.com/<your-username>/declarative-spark-platform.git
+cd declarative-spark-platform
 
-# 1. Start the local data stack
-docker compose up -d
-
-# 2. Register the Debezium connector
-curl -X POST -H "Content-Type: application/json" --data @connectors/postgres-cdc.json http://localhost:8083/connectors
+# Run locally with Spark UI available at http://localhost:4040
+sbt "run --config configs/orders_pipeline.yaml"
 ```
 
-## Key Engineering Scenarios Tested
-* [ ] **Broker/Worker Crash:** Kill Flink TaskManager mid-stream and verify zero data loss/duplication upon restart.
-* [ ] **Schema Drift:** Alter source Postgres table and verify downstream Iceberg table evolution.
-* [ ] **Live RAG Freshness & Tombstone Safety:** Update/delete a policy row in Postgres → CDC updates Iceberg + vector store → LangGraph answer changes accurately without hallucination, verified by a passing MLflow/Ragas score.
-* [ ] **Permissioned Retrieval:** Query with a restricted user/department ACL tag and verify unauthorized chunks are excluded.
+## Optimization Benchmarks (To Be Updated)
+| Scenario | Baseline Runtime | Optimized Runtime | Shuffle Read/Write | Output File Count |
+| :--- | :--- | :--- | :--- | :--- |
+| 10GB Skewed Join | TBD | TBD | TBD | TBD |
+| 10,000 Small Files Ingestion | TBD | TBD | TBD | TBD |
+| RAG Prep Delta Run (10% changed docs) | TBD | TBD | TBD | TBD |
