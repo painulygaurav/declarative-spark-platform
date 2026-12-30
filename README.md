@@ -56,7 +56,7 @@ optimizations:
 
 ## Getting Started
 ```bash
-git clone https://github.com/<your-username>/spark-metadata-ingestion-framework.git
+git clone https://github.com/<your-username>/declarative-spark-platform.git
 cd spark-metadata-ingestion-framework
 
 # Run locally with Spark UI available at http://localhost:4040
